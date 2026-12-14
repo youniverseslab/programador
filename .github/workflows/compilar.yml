@@ -1,0 +1,56 @@
+# Compila el programador como un único .exe portable para Windows (sin instalación).
+# - A mano: pestaña Actions → «Compilar el programador» → Run workflow. El .exe queda en «Artifacts».
+# - Al subir una etiqueta vX.Y.Z: además lo adjunta a esa versión (Releases), como Portals.
+# Necesita el secreto GOOGLE_CLIENT_JSON (Settings → Secrets and variables → Actions) con el contenido
+# del archivo de cliente de Google; así va dentro del .exe sin estar en el código.
+name: Compilar el programador
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependencias
+        run: pip install -r requirements.txt pyinstaller
+      - name: Cliente de Google (desde el secreto)
+        shell: bash
+        env:
+          CLIENTE: ${{ secrets.GOOGLE_CLIENT_JSON }}
+        run: |
+          if [ -z "$CLIENTE" ]; then echo "::error::Falta el secreto GOOGLE_CLIENT_JSON"; exit 1; fi
+          printf '%s' "$CLIENTE" > cliente_google.json
+          python -c "import json; c=json.load(open('cliente_google.json')); assert (c.get('installed') or c.get('web'))['client_id']"
+      - name: Compilar
+        run: >
+          pyinstaller --onefile --noconsole --clean
+          --name YOUNIVERSES-Programador
+          --icon build/icono.ico
+          --add-data "templates;templates" --add-data "static;static" --add-data "cliente_google.json;."
+          app.py
+      - name: Comprobar que arranca
+        shell: bash
+        run: |
+          ./dist/YOUNIVERSES-Programador.exe &
+          for i in $(seq 1 30); do sleep 1; curl -sf http://127.0.0.1:5000/ >/dev/null && { echo "arranca"; break; }; done
+          curl -sf http://127.0.0.1:5000/cuenta | grep -q "Conectar" && echo "pantalla de cuenta ok"
+          curl -sf -X POST http://127.0.0.1:5000/salir >/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YOUNIVERSES-Programador
+          path: dist/YOUNIVERSES-Programador.exe
+      - name: Adjuntar a la versión
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/YOUNIVERSES-Programador.exe

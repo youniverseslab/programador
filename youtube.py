@@ -7,9 +7,16 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-BASE = os.path.dirname(os.path.abspath(__file__))
-CONFIG = os.path.join(BASE, "config.json")
-TOKEN = os.path.join(BASE, "token.json")
+import sys
+
+# Recursos (lo que va dentro del programa) y datos (lo tuyo). En la versión portable (.exe), los datos van en
+# una carpeta junto al .exe; ejecutándolo con Python, en la propia carpeta del programa.
+RES = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+DATA = (os.path.join(os.path.dirname(sys.executable), "Programador-datos") if getattr(sys, "frozen", False)
+        else os.path.dirname(os.path.abspath(__file__)))
+BASE = DATA
+CONFIG = os.path.join(DATA, "config.json")
+TOKEN = os.path.join(DATA, "token.json")
 
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -34,6 +41,7 @@ def _read(path):
 
 
 def _write(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".tmp", "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
     os.replace(path + ".tmp", path)
@@ -44,8 +52,11 @@ CLIENTE = os.path.join(BASE, "cliente_google.json")  # cliente OAuth de YOUNIVER
 
 def cliente_incluido():
     """Lee el cliente de Google que acompaña al programa (el JSON que descarga Google Cloud)."""
-    rutas = [CLIENTE] + sorted(os.path.join(BASE, f) for f in os.listdir(BASE)
-                               if f.startswith("client_secret") and f.endswith(".json"))
+    rutas = [os.path.join(RES, "cliente_google.json"), CLIENTE]
+    for carpeta in {RES, DATA}:
+        if os.path.isdir(carpeta):
+            rutas += sorted(os.path.join(carpeta, f) for f in os.listdir(carpeta)
+                            if f.startswith("client_secret") and f.endswith(".json"))
     for ruta in rutas:
         datos = _read(ruta)
         c = datos.get("installed") or datos.get("web") or {}

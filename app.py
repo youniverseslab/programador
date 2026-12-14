@@ -8,6 +8,7 @@ import os
 import queue
 import secrets
 import socket
+import sys
 import threading
 import time
 import traceback
@@ -19,15 +20,21 @@ from werkzeug.utils import secure_filename
 
 import youtube
 
-BASE = os.path.dirname(os.path.abspath(__file__))
+# Versión portable (.exe): los recursos van dentro del programa y tus datos en una carpeta junto al .exe.
+# Nada se guarda en el registro ni en AppData: para quitarlo todo basta con borrar el .exe y esa carpeta.
+FROZEN = getattr(sys, "frozen", False)
+RES = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+BASE = youtube.DATA
 MEDIA = os.path.join(BASE, "media")
 QUEUE_FILE = os.path.join(BASE, "cola.json")
+if FROZEN and sys.stdout is None:  # sin ventana de consola: los mensajes no van a ningún sitio
+    sys.stdout = sys.stderr = open(os.devnull, "w")
 PORT = 5000
 WEB = "https://youniverseslab.github.io"
 REDIRECT = f"http://localhost:{PORT}/oauth"
 os.makedirs(MEDIA, exist_ok=True)
 
-app = Flask(__name__)
+app = Flask(__name__, template_folder=os.path.join(RES, "templates"), static_folder=os.path.join(RES, "static"))
 app.secret_key = youtube.get_config().get("secret") or secrets.token_hex(32)
 
 CATEGORIES = [
@@ -122,6 +129,13 @@ def _ctx():
 @app.template_filter("local")
 def local(iso):
     return datetime.fromisoformat(iso).astimezone().strftime("%a %d/%m/%Y %H:%M")
+
+
+@app.route("/salir", methods=["POST"])
+def salir():
+    """Cierra el programa (en la versión portable no hay ventana que cerrar)."""
+    threading.Timer(0.6, lambda: os._exit(0)).start()
+    return "<!doctype html><meta charset=utf-8><title>YOUNIVERSES</title><body style='font-family:system-ui;text-align:center;margin-top:20vh'><h2>Programador cerrado</h2><p>Ya puedes cerrar esta pestaña.</p>"
 
 
 @app.route("/")
@@ -288,7 +302,7 @@ def main():
     threading.Thread(target=worker, daemon=True).start()
     threading.Thread(target=lambda: _safe(youtube.refresh_channel_name), daemon=True).start()
     threading.Timer(1.2, lambda: webbrowser.open(f"http://localhost:{PORT}")).start()
-    print(f"YOUNIVERSES en http://localhost:{PORT}  (cierra esta ventana para salir)")
+    print(f"YOUNIVERSES en http://localhost:{PORT}  (pulsa «Salir» en el panel o cierra esta ventana)")
     app.run(host="127.0.0.1", port=PORT, threaded=True)
 
 

@@ -13,6 +13,7 @@
     <nav>
       <a href="{{ url_for('index') }}" class="{{ 'on' if request.endpoint == 'index' }}">Vídeos</a>
       <a href="{{ url_for('account') }}" class="{{ 'on' if request.endpoint == 'account' }}">Cuenta</a>
+      <form method="post" action="{{ url_for('salir') }}" class="inline" onsubmit="return confirm('¿Cerrar el programador? Las subidas en curso se reanudarán la próxima vez que lo abras.')"><button class="btn">Salir</button></form>
     </nav>
   </header>
   <main>

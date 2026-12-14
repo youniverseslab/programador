@@ -4,7 +4,20 @@ Programas un vídeo, el programa lo sube a YouTube **en ese momento** y YouTube 
 **solo** a la hora que elegiste. Cuando el vídeo aparece como **«Programado»**, puedes cerrar
 el programa y apagar el PC.
 
-## Puesta en marcha (una sola vez)
+## Versión portable (recomendada)
+Un solo archivo, **`YOUNIVERSES-Programador.exe`**: sin instalar nada y sin Python.
+- Haz doble clic y se abre el panel en el navegador. Para cerrarlo, pulsa **Salir** en el panel.
+- Tus datos (cuenta conectada, lista de vídeos) se guardan en la carpeta **`Programador-datos`**, junto al .exe.
+  No escribe nada en el registro ni en otras carpetas: para quitarlo todo, borra el .exe y esa carpeta.
+- Windows puede avisar de que el programa es de un editor desconocido (aún no está firmado):
+  pulsa **Más información → Ejecutar de todas formas**.
+
+El .exe se genera en GitHub (pestaña *Actions → Compilar el programador*) y, al publicar una versión,
+se adjunta a ella como en Portals.
+
+## Ejecutarlo con Python (para desarrollar)
+
+### Puesta en marcha (una sola vez)
 
 ### 1. Python
 Instala Python 3.10 o superior desde <https://www.python.org/downloads/> y marca

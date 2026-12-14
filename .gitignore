@@ -8,3 +8,7 @@ __pycache__/
 cliente_google.json
 client_secret*.json
 *.db
+Programador-datos/
+build/*.spec
+dist/
+*.spec
