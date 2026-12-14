@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YOUNIVERSES</title>
+  <link rel="icon" href="{{ url_for('static', filename='simbolo.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <a class="brand" href="{{ url_for('index') }}"><img src="{{ url_for('static', filename='logo.svg') }}" alt="YOUNIVERSES" height="34"></a>
+    <nav>
+      <a href="{{ url_for('index') }}" class="{{ 'on' if request.endpoint == 'index' }}">Vídeos</a>
+      <a href="{{ url_for('account') }}" class="{{ 'on' if request.endpoint == 'account' }}">Cuenta</a>
+    </nav>
+  </header>
+  <main>
+    {% for cat, m in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    <a href="{{ WEB }}/programador" target="_blank">youniverseslab.github.io</a> ·
+    <a href="{{ WEB }}/privacidad" target="_blank">Privacidad</a> ·
+    <a href="{{ WEB }}/terminos" target="_blank">Términos</a> ·
+    <a href="https://www.youtube.com/t/terms" target="_blank">Términos de YouTube</a>
+    <p>YOUNIVERSES utiliza los Servicios de la API de YouTube. No está afiliado a YouTube ni a Google.</p>
+  </footer>
+</body>
+</html>

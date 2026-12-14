@@ -1,0 +1,10 @@
+config.json
+token.json
+cola.json
+media/
+.venv/
+__pycache__/
+# Credenciales de Google: nunca al repositorio
+cliente_google.json
+client_secret*.json
+*.db

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block content %}
+{% if not channel %}
+  <div class="flash error">Aún no has conectado tu canal. <a href="{{ url_for('account') }}">Conéctalo aquí</a>.</div>
+{% endif %}
+
+<details class="card" {{ 'open' if not items }}>
+  <summary><strong>+ Programar un vídeo</strong></summary>
+  <form method="post" action="{{ url_for('schedule') }}" enctype="multipart/form-data" class="stack">
+    <div class="kind">
+      <label class="check big"><input type="radio" name="kind" value="normal" checked> Vídeo normal</label>
+      <label class="check big"><input type="radio" name="kind" value="short"> Short</label>
+    </div>
+    <p class="note" id="kind-note"></p>
+    <div class="grid">
+      <label class="wide">Archivo de vídeo <input type="file" name="video" accept="video/*" required id="video"></label>
+      <p class="note wide" id="video-check"></p>
+      <label class="wide">Título (máx. 100) <input type="text" name="title" maxlength="100" required></label>
+      <label class="wide">Descripción <textarea name="description" rows="4"></textarea></label>
+      <label>Fecha y hora de publicación <input type="datetime-local" name="when" required></label>
+      <label>Visibilidad al publicarse
+        <select name="privacy">
+          <option value="public">Público</option><option value="unlisted">No listado</option><option value="private">Privado</option>
+        </select></label>
+      <label>Categoría
+        <select name="category">{% for v, l in categories %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+      <label>Etiquetas (separadas por comas) <input type="text" name="tags"></label>
+      <label>Idioma (código) <input type="text" name="language" value="es"></label>
+      <label id="thumb-field">Miniatura (opcional, JPG/PNG) <input type="file" name="thumb" accept="image/jpeg,image/png"></label>
+      <label class="check"><input type="checkbox" name="notify" checked> Notificar a los suscriptores</label>
+      <label class="check"><input type="checkbox" name="made_for_kids"> Creado para niños</label>
+      <label class="check wide"><input type="checkbox" name="synthetic"> Contiene contenido realista alterado o generado con IA</label>
+    </div>
+    <div class="row end"><button class="btn primary big">Subir y programar</button></div>
+  </form>
+</details>
+
+<h2>Mis vídeos</h2>
+{% for it in items %}
+  <article class="card item">
+    <div class="row">
+      <div>
+        <div class="when">{{ it.scheduled_utc|local }} · {{ 'Short' if it.kind == 'short' else 'Vídeo' }}</div>
+        <h3>{{ it.title }}</h3>
+        <div class="muted small">{{ it.video_name }}</div>
+      </div>
+      <div class="actions">
+        <span class="status {{ it.status }}">{{ STATUS[it.status] }}</span>
+        {% if it.video_id %}<a class="btn small" target="_blank" href="https://studio.youtube.com/video/{{ it.video_id }}/edit">Studio</a>{% endif %}
+        {% if it.status == 'error' %}<form method="post" action="{{ url_for('retry', item_id=it.id) }}" class="inline"><button class="btn small">Reintentar</button></form>{% endif %}
+        {% if it.status != 'subiendo' %}<form method="post" action="{{ url_for('remove', item_id=it.id) }}" class="inline"
+          onsubmit="return confirm('¿Quitar de la lista? (No lo borra de YouTube)')"><button class="btn small danger">Quitar</button></form>{% endif %}
+      </div>
+    </div>
+    <p class="msg">{{ it.message }}</p>
+  </article>
+{% else %}
+  <p class="muted">Todavía no has programado ningún vídeo.</p>
+{% endfor %}
+
+<script>
+  const notes = {
+    normal: 'Se sube ahora y YouTube lo publica solo a la hora elegida.',
+    short: 'Short: vídeo vertical o cuadrado de hasta 3 minutos. Se añade #Shorts a la descripción. Las miniaturas no se usan en los Shorts.'
+  };
+  const kindNote = document.getElementById('kind-note'), thumb = document.getElementById('thumb-field');
+  const kind = () => document.querySelector('[name=kind]:checked').value;
+  const updKind = () => { kindNote.textContent = notes[kind()]; thumb.style.display = kind() === 'short' ? 'none' : ''; checkVideo(); };
+  document.querySelectorAll('[name=kind]').forEach(r => r.addEventListener('change', updKind));
+
+  // Comprueba duración y orientación del vídeo antes de subirlo.
+  const input = document.getElementById('video'), out = document.getElementById('video-check');
+  let meta = null;
+  input.addEventListener('change', () => {
+    meta = null; out.textContent = '';
+    const file = input.files[0]; if (!file) return;
+    const v = document.createElement('video'); v.preload = 'metadata';
+    v.onloadedmetadata = () => { meta = { d: v.duration, w: v.videoWidth, h: v.videoHeight }; URL.revokeObjectURL(v.src); checkVideo(); };
+    v.src = URL.createObjectURL(file);
+    const t = document.querySelector('[name=title]'); if (!t.value) t.value = file.name.replace(/\.[^.]+$/, '');
+  });
+  function checkVideo() {
+    if (!meta) return;
+    const mins = Math.floor(meta.d / 60), secs = Math.round(meta.d % 60);
+    let txt = `Duración ${mins}:${String(secs).padStart(2, '0')} · ${meta.w}×${meta.h}`;
+    if (kind() === 'short') {
+      if (meta.d > 180) txt += ' ⚠ Dura más de 3 minutos: YouTube lo tratará como vídeo normal.';
+      if (meta.w > meta.h) txt += ' ⚠ Es horizontal: no se mostrará como Short.';
+    } else if (meta.d <= 180 && meta.h >= meta.w) {
+      txt += ' · Es corto y vertical: YouTube probablemente lo mostrará como Short.';
+    }
+    out.textContent = txt;
+  }
+
+  // Por defecto, dentro de una hora.
+  const w = document.querySelector('[name=when]');
+  const d = new Date(Date.now() + 3600e3); d.setSeconds(0, 0);
+  w.value = new Date(d - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 16);
+  updKind();
+  {% if busy %}setTimeout(() => { if (!document.querySelector('details[open] input:focus, details[open] textarea:focus')) location.reload(); }, 5000);{% endif %}
+</script>
+{% endblock %}

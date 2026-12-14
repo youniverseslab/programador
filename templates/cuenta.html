@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Cuenta de YouTube</h1>
+<section class="card">
+  <div class="row"><h2>Estado</h2>
+    <span class="chip {{ 'ok' if channel else 'off' }}">{{ channel or 'sin conectar' }}</span></div>
+  {% if channel %}
+    <form method="post" action="{{ url_for('disconnect') }}" class="inline"><button class="btn danger">Desconectar</button></form>
+    <a class="btn" href="{{ url_for('connect') }}">Reconectar</a>
+  {% else %}
+    <a class="btn primary" href="{{ url_for('connect') }}">Conectar con Google</a>
+  {% endif %}
+  <p class="note">Al conectar tu cuenta aceptas los <a href="https://www.youtube.com/t/terms" target="_blank">Términos del servicio de YouTube</a>
+    y la <a href="https://policies.google.com/privacy" target="_blank">Política de privacidad de Google</a>, además de la
+    <a href="{{ WEB }}/privacidad" target="_blank">política de privacidad de YOUNIVERSES</a>.
+    YOUNIVERSES solo sube los vídeos que tú eliges y lee el nombre de tu canal; todo se guarda en este ordenador.</p>
+</section>
+
+<section class="card">
+  {% if incluido and not cfg.get('propias') %}
+  <details>
+    <summary>Usar mis propias credenciales de Google (avanzado)</summary>
+    <p class="note">No hace falta: el programa ya trae las de YOUNIVERSES. Solo si quieres usar tu propio proyecto de Google Cloud.</p>
+  {% else %}
+  <h2>Credenciales de Google</h2>
+  <p class="note">Copia en la carpeta del programa el archivo de cliente de Google con el nombre <code>cliente_google.json</code>,
+    o pega aquí tus propias credenciales (pasos en LEEME.md).</p>
+  {% endif %}
+  <form method="post" class="stack">
+    <div class="grid">
+      <label>Client ID <input type="text" name="client_id" value="{{ cfg.client_id }}"></label>
+      <label>Client Secret <input type="password" name="client_secret" value="{{ cfg.client_secret }}"></label>
+    </div>
+    <button class="btn primary">Guardar</button>
+  </form>
+  {% if incluido and not cfg.get('propias') %}</details>{% endif %}
+</section>
+<section class="card">
+  <h2>Tus datos</h2>
+  <p class="note">«Desconectar» revoca el acceso ante Google. También puedes revocarlo en
+    <a href="https://myaccount.google.com/permissions" target="_blank">los permisos de tu cuenta de Google</a>.
+    Esta opción borra además la lista de vídeos y los archivos temporales de este ordenador
+    (lo ya subido sigue en YouTube Studio).</p>
+  <form method="post" action="{{ url_for('delete_all') }}"
+        onsubmit="return confirm('¿Revocar el acceso y borrar todos los datos de YOUNIVERSES en este ordenador?')">
+    <button class="btn danger">Borrar todos mis datos</button>
+  </form>
+</section>
+{% endblock %}
